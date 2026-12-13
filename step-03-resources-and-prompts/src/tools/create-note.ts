@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { NOTE_CATEGORIES, NoteFull } from "../notes-schema.ts";
 import { createNote } from "../notes-store.ts";
+import { notifyListChanged } from "../notify.ts";
 import { storageError } from "../tool-errors.ts";
 
 const CreateNoteInput = z.object({
@@ -38,7 +39,7 @@ const CreateNoteInput = z.object({
 		.describe("Up to 5 short labels, such as a customer name in lower case with hyphens. Optional."),
 });
 
-export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
+export function registerCreateNote(server: McpServer, kv: KVNamespace, onNotesChanged?: () => void): void {
 	server.registerTool(
 		"create_note",
 		{
@@ -66,6 +67,8 @@ export function registerCreateNote(server: McpServer, kv: KVNamespace): void {
 						"Call list_notes to check whether it is there before you try create_note again. If it keeps failing, tell the user.",
 				);
 			}
+
+			notifyListChanged(onNotesChanged);
 
 			return {
 				content: [{ type: "text", text: `Saved note ${note.id}: "${note.title}" [${note.category}].` }],

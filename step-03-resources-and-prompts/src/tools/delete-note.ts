@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { NoteId } from "../notes-schema.ts";
 import { deleteNote } from "../notes-store.ts";
+import { notifyListChanged } from "../notify.ts";
 import { storageError, toolError } from "../tool-errors.ts";
 
 const DeleteNoteInput = z.object({ id: NoteId });
@@ -10,7 +11,7 @@ const DeleteNoteOutput = z.object({
 	deleted: z.object({ id: z.string(), title: z.string() }).describe("The note that was removed."),
 });
 
-export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
+export function registerDeleteNote(server: McpServer, kv: KVNamespace, onNotesChanged?: () => void): void {
 	server.registerTool(
 		"delete_note",
 		{
@@ -45,6 +46,8 @@ export function registerDeleteNote(server: McpServer, kv: KVNamespace): void {
 					`No note has the ID "${id}", so nothing was deleted this time. It may already have been deleted. Call list_notes to see the notes that exist.`,
 				);
 			}
+
+			notifyListChanged(onNotesChanged);
 
 			return {
 				content: [{ type: "text", text: `Deleted note ${note.id}: "${note.title}".` }],
